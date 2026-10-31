@@ -1,0 +1,5 @@
+# Herramientas solo para el pipeline de CI (no van en la imagen)
+pytest
+pytest-cov
+httpx
+ruff

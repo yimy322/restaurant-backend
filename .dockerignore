@@ -1,0 +1,31 @@
+# Nunca meter secretos ni la base de datos local en la imagen
+.env
+.env.*
+*.db
+
+# Control de versiones y CI
+.git
+.github
+
+# Entornos y caches
+.venv
+venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Cosas que no son del backend
+tests/
+streamlit_app.py
+.streamlit/
+requirements.txt
+requirements-dev.txt
+*.md
+Dockerfile
+
+# Reportes de calidad
+sonar-project.properties
+coverage.xml
+.coverage
+.scannerwork/

@@ -1,0 +1,12 @@
+# Dependencias SOLO del backend (las usa el Dockerfile).
+# requirements.txt se mantiene igual porque lo usa Streamlit Cloud.
+# Recomendado: fijar versiones con las que funciona en local (pip freeze).
+fastapi
+uvicorn[standard]
+sqlmodel
+python-dotenv
+python-multipart
+bcrypt
+python-jose[cryptography]
+groq
+requests
