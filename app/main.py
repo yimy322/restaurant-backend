@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import create_db_and_tables
-from app.routes import auth, categories, chat, dishes, opening_hours, reservations
+from app.routes import auth, categories, chat, chatbot, dishes, opening_hours, reservations
 from fastapi.staticfiles import StaticFiles
 import sys
 from pathlib import Path
+
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -43,7 +44,7 @@ app.include_router(dishes.router)
 app.include_router(opening_hours.router)
 app.include_router(reservations.router)
 app.include_router(chat.router)
-
+app.include_router(chatbot.router)
 
 @app.get("/")
 def root():
