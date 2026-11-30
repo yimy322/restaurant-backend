@@ -15,7 +15,7 @@ import os
 import sys
 import json
 import hashlib
-from datetime import date, time, datetime
+from datetime import date, time, datetime, timedelta
 from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
@@ -40,11 +40,12 @@ def obtener_secreto(nombre_env: str, default: str = "") -> str:
         pass
     return default
 
+# Cargar variables de entorno (.env) ANTES de leer los secretos,
+# para que en local se tomen GROQ_API_KEY y BACKEND_URL del archivo .env
+load_dotenv()
+
 BACKEND_URL = obtener_secreto("BACKEND_URL", "http://localhost:8000").rstrip("/")
 groq_api_key = obtener_secreto("GROQ_API_KEY", "")
-
-# Cargar variables de entorno (.env)
-load_dotenv()
 
 # =============================================================================
 # 1. CONFIGURACIÓN DE PÁGINA (MODO COMPACTO PARA WIDGET Y MODAL)
@@ -418,12 +419,23 @@ def generar_system_prompt() -> str:
     dia_actual_es = dias_es.get(hoy.strftime("%A"), hoy.strftime("%A"))
     fecha_actual_str = f"{dia_actual_es}, {hoy.strftime('%Y-%m-%d')}"
 
+    # Calendario de los proximos 7 dias: los LLM se equivocan al calcular fechas,
+    # asi que se les da la correspondencia dia -> fecha ya resuelta.
+    calendario = "\n".join(
+        f"  - {dias_es[(hoy + timedelta(days=i)).strftime('%A')]}"
+        f"{' (hoy)' if i == 0 else ' (mañana)' if i == 1 else ''}: "
+        f"{(hoy + timedelta(days=i)).strftime('%Y-%m-%d')}"
+        for i in range(7)
+    )
+
     return f"""Eres "La Huaca AI", el anfitrión virtual por voz del restaurante peruano "La Huaca".
 Tu atención es educada, ágil, natural y sumamente concisa.
 
 ### CONTEXTO TEMPORAL ACTUAL:
 - Fecha de hoy: {fecha_actual_str}.
-- Interpreta términos como "hoy", "mañana", "el viernes" en base a esta fecha.
+- Calendario de los próximos 7 días (usa SIEMPRE estas fechas exactas, no las calcules):
+{calendario}
+- Interpreta términos como "hoy", "mañana", "el viernes" o "el domingo" con este calendario.
 
 ### HERRAMIENTAS DISPONIBLES:
 1. `consultar_menu`:
@@ -446,6 +458,7 @@ Tu atención es educada, ágil, natural y sumamente concisa.
 - Si el cliente ya adelantó parte de los datos (por ejemplo dijo que es para mañana a las 3), reconoce lo brindado y pide únicamente en una sola lista los que falten.
 - PROHIBIDO agregar ejemplos técnicos o formatos entre paréntesis como "(ej: 2026-09-22)", "(formato 24h)", "(ej: 987654321)", etc. Pídelos siempre con lenguaje natural y limpio.
 - Solo ejecuta `solicitar_reserva_mesa` cuando dispongas de los 5 datos completos.
+- Si el cliente YA brindó los 5 datos (aunque sea en un solo mensaje), NO los vuelvas a pedir: ejecuta `solicitar_reserva_mesa` de inmediato.
 
 ### PRESENTACIÓN DE PLATOS (ACLARAR QUE SON "ALGUNOS PLATOS"):
 - Cuando pregunten por la carta, entradas o platos de fondo, presenta una selección corta de 3 a 4 opciones.
@@ -499,13 +512,13 @@ def transcribir_audio_groq(client: Groq, audio_bytes: bytes, filename: str = "au
 def generar_respuesta_asistente(
     client: Groq,
     user_prompt: str,
-    model_name: str = "qwen/qwen3.8-27b",
+    model_name: str = "openai/gpt-oss-120b",
 ):
     system_message = {"role": "system", "content": generar_system_prompt()}
     messages_payload = [system_message] + st.session_state.groq_history + [{"role": "user", "content": user_prompt}]
 
     modelos_candidatos = [model_name]
-    for alt in ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+    for alt in ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]:
         if alt not in modelos_candidatos:
             modelos_candidatos.append(alt)
 
@@ -596,7 +609,7 @@ if "groq_history" not in st.session_state:
     st.session_state.groq_history = []
 
 client_groq = obtener_cliente_groq(groq_api_key)
-modelo_seleccionado = "qwen/qwen3.8-27b"
+modelo_seleccionado = "openai/gpt-oss-120b"
 
 # =============================================================================
 # 7. ENCABEZADO ERGONÓMICO Y ACCIONES RÁPIDAS
